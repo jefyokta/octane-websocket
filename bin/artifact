@@ -1,0 +1,30 @@
+#!/usr/bin/env php
+<?php
+
+if ($argc !== 3 || ! preg_match('/^\d+\.\d+\.\d+$/D', $argv[1])) {
+    exit("Usage: php bin/artifact VERSION OUTPUT.zip\n");
+}
+$zip = new ZipArchive;
+if ($zip->open($argv[2], ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+    throw new RuntimeException('Cannot create archive');
+}
+chdir(dirname(__DIR__));
+$manifest = json_decode(file_get_contents('composer.json'), true, flags: JSON_THROW_ON_ERROR);
+$manifest['version'] = $argv[1];
+$zip->addFromString('composer.json', json_encode($manifest, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+$files = ['bin/server', 'config/octane-websocket.php'];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator('src')) as $file) {
+    if ($file->getExtension() === 'php') {
+        $files[] = $file->getPathname();
+    }
+}
+sort($files);
+foreach ($files as $file) {
+    $zip->addFile($file);
+}
+foreach (array_merge(['composer.json'], $files) as $file) {
+    $zip->setMtimeName($file, 946684800);
+}
+if (! $zip->close()) {
+    throw new RuntimeException('Archive write failed');
+}

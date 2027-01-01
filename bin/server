@@ -1,0 +1,13 @@
+#!/usr/bin/env php
+<?php
+
+use Jefyokta\OctaneWebSocket\Octane\ServerRunner;
+
+$serverState = json_decode(file_get_contents($argv[1]), true, flags: JSON_THROW_ON_ERROR)['state'];
+// The Octane launcher sets the working directory to its own bin.
+$bin = getcwd();
+require_once $bin.'/../src/Stream.php';
+require $bin.'/../fixes/fix-symfony-dd.php';
+require_once $bin.'/WorkerState.php';
+$basePath = require $bin.'/bootstrap.php';
+(new ServerRunner($argv[1], $serverState, $basePath, $bin))->run();
